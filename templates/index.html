@@ -146,6 +146,7 @@
             overflow-x: auto;
             margin-top: 0.5rem;
             margin-bottom: 0.5rem;
+            position: relative; /* Essential for positioning the copy button */
         }
         .ai-message code {
             background-color: #e5e7eb; /* Light background for inline code */
@@ -160,6 +161,26 @@
             color: inherit;
             padding: 0;
             border-radius: 0;
+        }
+        /* Style for the copy button */
+        .copy-button {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background-color: #6b7280; /* Gray 500 */
+            color: #ffffff;
+            border: none;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 500;
+            opacity: 0.8;
+            transition: opacity 0.2s, background-color 0.2s;
+        }
+        .copy-button:hover {
+            opacity: 1;
+            background-color: #4b5563; /* Gray 600 */
         }
         .ai-message strong {
             font-weight: 600;
@@ -264,6 +285,36 @@
         marked.setOptions({
             gfm: true // Enable GitHub Flavored Markdown for broader compatibility
         });
+        
+        // Function to add a copy button to a code block
+        function addCopyButtons(parentDiv) {
+            const codeBlocks = parentDiv.querySelectorAll('pre');
+            codeBlocks.forEach(pre => {
+                // Check if a copy button already exists to prevent duplicates
+                if (pre.querySelector('.copy-button')) {
+                    return;
+                }
+                const button = document.createElement('button');
+                button.className = 'copy-button';
+                button.textContent = 'Copy';
+                pre.appendChild(button);
+
+                button.addEventListener('click', () => {
+                    const code = pre.querySelector('code').textContent;
+                    const textarea = document.createElement('textarea');
+                    textarea.value = code;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+
+                    button.textContent = 'Copied!';
+                    setTimeout(() => {
+                        button.textContent = 'Copy';
+                    }, 2000); // Revert text after 2 seconds
+                });
+            });
+        }
 
         // Function to render Markdown safely
         function renderMarkdown(markdownText) {
@@ -285,6 +336,7 @@
             } else if (sender === 'ai') {
                 messageDiv.classList.add('ai-message');
                 messageDiv.innerHTML = renderMarkdown(text);
+                addCopyButtons(messageDiv); // Add buttons for pre-rendered content
             }
             messagesContainer.appendChild(messageDiv);
             scrollToBottom();
@@ -406,6 +458,7 @@
 
                 // Final update with all accumulated content
                 aiMessageDiv.innerHTML = renderMarkdown(accumulatedContent.trim());
+                addCopyButtons(aiMessageDiv); // Add copy buttons after the final content is rendered
 
             } catch (error) {
                 if (error.name === 'AbortError') {
